@@ -11,3 +11,4 @@ test-results/
 apps/web/dist/
 presentation/dist/
 !presentation/public/*.png
+.claude/launch.json

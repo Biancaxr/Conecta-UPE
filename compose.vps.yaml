@@ -51,6 +51,38 @@ services:
         condition: service_healthy
     restart: "no"
 
+  bootstrap:
+    <<: *app_image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "apps/api/src/bootstrap-admin.js"]
+    environment:
+      <<: *database_environment
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrador do CRM}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@teste.com}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-teste123123!}
+      DB_APPLICATION_NAME: upe-conecta-vps-bootstrap
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  seed:
+    <<: *app_image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "packages/database/src/seed-demo.js"]
+    environment:
+      <<: *database_environment
+      DEMO_TEAM_PASSWORD: ${DEMO_TEAM_PASSWORD:-DemoConecta2026!}
+      DB_APPLICATION_NAME: upe-conecta-vps-seed
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    restart: "no"
+
   api:
     <<: *app_image
     build:
@@ -68,7 +100,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      migrate:
+      seed:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
@@ -91,7 +123,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      migrate:
+      seed:
         condition: service_completed_successfully
     restart: unless-stopped
 

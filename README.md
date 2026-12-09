@@ -29,14 +29,16 @@ As imagens de produção podem ser construídas com `npm run build:vps`, usando 
 ```bash
 docker compose -f compose.vps.yaml --env-file .env up -d postgres
 docker compose -f compose.vps.yaml --env-file .env run --rm migrate
+docker compose -f compose.vps.yaml --env-file .env run --rm bootstrap
+docker compose -f compose.vps.yaml --env-file .env run --rm seed
 docker compose -f compose.vps.yaml --env-file .env up -d api worker web
 ```
 
 O serviço `presentation` é opcional: acrescente `--profile presentation` quando quiser publicá-lo. Coloque HTTPS e o domínio público em um proxy reverso da VPS e mantenha `PUBLIC_BASE_URL` com `https://`.
 
-O banco é persistido no volume `postgres_data`. O deploy não executa `db:seed`, não apaga registros e não substitui usuários administradores. Ao migrar uma instalação existente, mantenha o mesmo volume ou restaure um backup do PostgreSQL antes de iniciar a nova versão. O `migrate` apenas aplica migrações pendentes. Não use `docker compose down -v` em produção.
+O banco é persistido no volume `postgres_data`. O `bootstrap` cria `admin@teste.com` com a senha definida em `BOOTSTRAP_ADMIN_PASSWORD` somente se esse e-mail ainda não existir; usuários existentes não são substituídos. O `seed` carrega os dados demonstrativos idempotentemente, sem apagar registros. Ao migrar uma instalação existente, mantenha o mesmo volume ou restaure um backup do PostgreSQL antes de iniciar a nova versão. O `migrate` apenas aplica migrações pendentes. Não use `docker compose down -v` em produção.
 
-Para popular a apresentação com dados fictícios, após criar o administrador execute `docker compose run --rm api npm run db:seed`. O seed acrescenta 14 pessoas, três perfis de equipe e registros conectados nos módulos; repetir o comando não sobrescreve alterações nem duplica os registros. Os contatos fictícios usam `example.test`. As campanhas são rascunhos e não há envio externo. Perfis `equipe1@example.test` e `equipe2@example.test` são responsáveis; `equipe3@example.test` é consulta. A senha temporária inicial é `DemoConecta2026!` (substituível por `DEMO_TEAM_PASSWORD` ao executar o seed); a troca é obrigatória. O administrador pode redefinir a senha pela ação **Redefinir senha** em Equipe. Reexecutar o seed preserva senhas já alteradas.
+O seed acrescenta 14 pessoas, três perfis de equipe e registros conectados nos módulos; repetir o comando não sobrescreve alterações nem duplica os registros. Os contatos fictícios usam `example.test`. As campanhas são rascunhos e não há envio externo. Perfis `equipe1@example.test` e `equipe2@example.test` são responsáveis; `equipe3@example.test` é consulta. A senha temporária inicial é `DemoConecta2026!` (substituível por `DEMO_TEAM_PASSWORD`); a troca é obrigatória. O administrador pode redefinir a senha pela ação **Redefinir senha** em Equipe. Reexecutar o seed preserva senhas já alteradas.
 
 `npm run dev` inicia o React atual na raiz de `http://localhost:5173/`, usando por padrão a API do Docker em `http://127.0.0.1:4173`. Mantenha o Docker ativo para acessar o banco. `API_TARGET` permite apontar para outra API; `npm run dev:web` mantém a configuração direta do Vite. `npm run dev:legacy` e `npm start` servem a referência antiga para desenvolvimento e testes; use outra porta caso o Docker esteja na 4173. Para os testes, instale as dependências com `npm ci`; os testes de navegador usam o Google Chrome instalado. A verificação de sintaxe é `npm run check`.
 
