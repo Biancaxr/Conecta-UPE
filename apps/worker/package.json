@@ -1,0 +1,9 @@
+{
+  "name": "@crm/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@crm/database": "0.1.0"
+  }
+}

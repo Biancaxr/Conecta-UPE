@@ -1,0 +1,126 @@
+name: upe-conecta
+
+x-mail-environment: &mail_environment
+  MAIL_MODE: ${MAIL_MODE:-test}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+  CENTRAL_EMAIL: ${CENTRAL_EMAIL:-}
+  MAIL_TEST_FAIL_ONCE: ${MAIL_TEST_FAIL_ONCE:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-upe_conecta}
+      POSTGRES_USER: ${POSTGRES_USER:-upe_conecta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-before-production}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node","packages/database/src/migrate.js"]
+    environment: &database_environment
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-upe_conecta}
+      PGUSER: ${POSTGRES_USER:-upe_conecta}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-change-me-before-production}
+      DB_APPLICATION_NAME: upe-conecta-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      <<: [*database_environment, *mail_environment]
+      DB_APPLICATION_NAME: upe-conecta-api
+      API_PORT: 3000
+      TRUST_PROXY: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+      AUTH_RATE_LIMIT_PEPPER: ${AUTH_RATE_LIMIT_PEPPER:-local-only-change-before-production}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node","apps/worker/src/worker.js"]
+    environment:
+      <<: [*database_environment, *mail_environment]
+      DB_APPLICATION_NAME: upe-conecta-worker
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-2000}
+      WORKER_LEASE_MS: ${WORKER_LEASE_MS:-300000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-4173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  presentation:
+    profiles: ["presentation"]
+    build:
+      context: .
+      dockerfile: docker/presentation.Dockerfile
+      args:
+        VITE_CRM_URL: ${PRESENTATION_CRM_URL:-}
+    ports:
+      - "${PRESENTATION_PORT:-4180}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

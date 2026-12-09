@@ -1,0 +1,16 @@
+{
+  "name": "@crm/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./migrate": "./src/migrate.js",
+    "./institution-events": "./src/institution-events.js",
+    "./mail": "./src/mail.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.4",
+    "pg": "^8.16.3"
+  }
+}

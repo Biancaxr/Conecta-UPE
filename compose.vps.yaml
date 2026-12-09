@@ -1,0 +1,128 @@
+name: upe-conecta
+
+x-app-image: &app_image
+  image: ${UPE_IMAGE_PREFIX:-upe-conecta}/app:${UPE_IMAGE_TAG:-latest}
+
+x-database-environment: &database_environment
+  PGHOST: postgres
+  PGPORT: 5432
+  PGDATABASE: ${POSTGRES_DB:?Defina POSTGRES_DB}
+  PGUSER: ${POSTGRES_USER:?Defina POSTGRES_USER}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+
+x-mail-environment: &mail_environment
+  MAIL_MODE: ${MAIL_MODE:-test}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURE: ${SMTP_SECURE:-true}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Defina PUBLIC_BASE_URL com HTTPS}
+  CENTRAL_EMAIL: ${CENTRAL_EMAIL:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app_image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "packages/database/src/migrate.js"]
+    environment:
+      <<: *database_environment
+      DB_APPLICATION_NAME: upe-conecta-vps-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app_image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      <<: [*database_environment, *mail_environment]
+      DB_APPLICATION_NAME: upe-conecta-vps-api
+      API_PORT: 3000
+      TRUST_PROXY: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      COOKIE_SECURE: "true"
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+      AUTH_RATE_LIMIT_PEPPER: ${AUTH_RATE_LIMIT_PEPPER:?Defina AUTH_RATE_LIMIT_PEPPER}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    <<: *app_image
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "apps/worker/src/worker.js"]
+    environment:
+      <<: [*database_environment, *mail_environment]
+      DB_APPLICATION_NAME: upe-conecta-vps-worker
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-2000}
+      WORKER_LEASE_MS: ${WORKER_LEASE_MS:-300000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: ${UPE_IMAGE_PREFIX:-upe-conecta}/web:${UPE_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-4173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  presentation:
+    profiles: ["presentation"]
+    image: ${UPE_IMAGE_PREFIX:-upe-conecta}/presentation:${UPE_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/presentation.Dockerfile
+      args:
+        VITE_CRM_URL: ${PUBLIC_BASE_URL:-}
+    ports:
+      - "${PRESENTATION_PORT:-4180}:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

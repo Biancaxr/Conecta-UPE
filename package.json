@@ -2,10 +2,37 @@
   "name": "upe-conecta",
   "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "node preview.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:legacy": "node preview.mjs",
     "start": "node preview.mjs",
-    "check": "node --check dist/app.js && node --check dist/experience.js && node --check dist/calendar.js && node --check dist/profiles.js"
+    "dev:web": "npm run dev --workspace @crm/web",
+    "build:web": "npm run build --workspace @crm/web",
+    "api:dev": "node --watch apps/api/src/server.js",
+    "worker:dev": "node --watch apps/worker/src/worker.js",
+    "db:migrate": "node packages/database/src/migrate.js",
+    "db:seed": "node packages/database/src/seed-demo.js",
+    "db:seed:portal": "node packages/database/src/seed-portal.js",
+    "admin:bootstrap": "node apps/api/src/bootstrap-admin.js",
+    "check": "node scripts/check-syntax.mjs",
+    "test": "npm run check && npm run test:api && npm run test:web && npm run test:web:e2e && npm run test:qa",
+    "test:qa": "node scripts/run-qa.mjs",
+    "test:auth-ui": "node qa-auth-ui.mjs",
+    "test:web": "npm run typecheck --workspace @crm/web && npm run test --workspace @crm/web",
+    "test:web:e2e": "npm run test:e2e --workspace @crm/web",
+    "test:api": "node scripts/run-api-tests.mjs",
+    "test:pwa": "node scripts/verify-pwa.mjs",
+    "build:vps": "node scripts/build-vps-images.mjs",
+    "test:stack": "node scripts/run-stack-e2e.mjs",
+    "dev:presentation": "vite --config presentation/vite.config.ts",
+    "build:presentation": "tsc -p presentation/tsconfig.json && vite build --config presentation/vite.config.ts"
   },
   "devDependencies": {
     "playwright": "^1.58.0"

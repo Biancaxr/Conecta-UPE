@@ -3,3 +3,11 @@ test-results/
 *.tar.gz
 *.png
 !dist/assets/*.png
+.env
+*.log
+
+# Novo frontend (apps/web)
+!apps/web/public/*.png
+apps/web/dist/
+presentation/dist/
+!presentation/public/*.png

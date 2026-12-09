@@ -1,11 +1,12 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+const baseUrl=process.env.BASE_URL||'http://127.0.0.1:4173';
 const browser=await chromium.launch({channel:'chrome'});
 const page=await browser.newPage({viewport:{width:1440,height:1050},locale:'pt-BR'});
 page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
- await page.goto('http://127.0.0.1:4173');await page.evaluate(()=>localStorage.clear());await page.reload();await page.locator('.integrated-calendar').waitFor();assert.equal(await page.locator('.orbit-map').count(),0);
+ await page.goto(baseUrl);await page.evaluate(()=>localStorage.clear());await page.reload();await page.locator('.integrated-calendar').waitFor();assert.equal(await page.locator('.orbit-map').count(),0);
  await page.locator('nav a[href="#calendar"]').click();await page.getByRole('heading',{name:'Calendário integrado',exact:true}).waitFor();
  await page.getByRole('button',{name:'Novo evento',exact:true}).click();await page.locator('[name="title"]').fill('Reunião de planejamento');await page.locator('[name="time"]').fill('09:00');await page.locator('[name="endTime"]').fill('08:00');await page.getByRole('button',{name:'Salvar evento',exact:true}).click();assert.ok(await page.locator('dialog').isVisible());
  await page.locator('[name="endTime"]').fill('10:30');await page.locator('[name="location"]').fill('Sala de reuniões');await page.locator('textarea[name="description"]').fill('Revisão de campanhas; tarefas e comunicação.');await page.getByRole('button',{name:'Salvar evento',exact:true}).click();
@@ -25,7 +26,7 @@ try{
  await page.getByRole('button',{name:'Hoje',exact:true}).click();await page.getByRole('button',{name:'Agenda',exact:true}).click();await page.locator('.cal-month-agenda').waitFor();await page.getByRole('button',{name:'Mês',exact:true}).click();await page.locator('.cal-month-grid').waitFor();
  console.log('PASS: Navegação entre anos, datas recorrentes e alternância mês/agenda.');
  await page.screenshot({path:'test-results/calendar-desktop.png',fullPage:true});
- for(const width of [390,768,1280]){await page.setViewportSize({width,height:900});for(const route of ['dashboard','calendar']){await page.goto('http://127.0.0.1:4173/#'+route);await page.locator('.cal-shell').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow: '+width+' '+route);}}
- await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/#calendar');await page.locator('#sidebar').waitFor({state:'hidden'});await page.screenshot({path:'test-results/calendar-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
+ for(const width of [390,768,1280]){await page.setViewportSize({width,height:900});for(const route of ['dashboard','calendar']){await page.goto(baseUrl+'/#'+route);await page.locator('.cal-shell').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow: '+width+' '+route);}}
+ await page.setViewportSize({width:390,height:844});await page.goto(baseUrl+'/#calendar');await page.locator('#sidebar').waitFor({state:'hidden'});await page.screenshot({path:'test-results/calendar-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
  console.log('PASS: Rotas diretas, três larguras de tela e nenhuma exceção no navegador.');
 }finally{await browser.close();}

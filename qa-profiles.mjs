@@ -1,9 +1,10 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+const baseUrl=process.env.BASE_URL||'http://127.0.0.1:4173';
 const browser=await chromium.launch({channel:'chrome'}),page=await browser.newPage({viewport:{width:1440,height:1000},locale:'pt-BR'});
 page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
- await page.goto('http://127.0.0.1:4173');await page.evaluate(()=>localStorage.clear());await page.reload();await page.locator('.top-avatar[aria-haspopup="dialog"]').waitFor();
+ await page.goto(baseUrl);await page.evaluate(()=>localStorage.clear());await page.reload();await page.locator('.top-avatar[aria-haspopup="dialog"]').waitFor();
  assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.topbar')).backgroundColor===getComputedStyle(document.querySelector('.sidebar')).backgroundColor));
  await page.locator('.top-avatar').focus();await page.keyboard.press('Enter');await page.locator('.profile-drawer').waitFor();assert.equal(await page.locator('.top-avatar').getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('.top-avatar').getAttribute('aria-expanded')==='false');
  await page.locator('.top-avatar').click();await page.getByRole('button',{name:/Editar meu perfil/}).click();await page.locator('#my-profile-form').waitFor();await page.locator('[name="name"]').fill('Ana Martins');await page.locator('[name="email"]').fill('ana.admin@example.com');await page.getByRole('button',{name:'Salvar meu perfil',exact:true}).click();await page.reload();await page.locator('#my-profile-form').waitFor();assert.equal(await page.locator('.top-avatar').textContent(),'AM');assert.equal(await page.evaluate(()=>state.audit[0].author),'Ana Martins');
@@ -19,6 +20,6 @@ try{
  await page.locator('nav a[href="#tasks"]').click();await page.getByRole('button',{name:'Novo processo',exact:true}).click();assert.equal(await page.locator(`#task-assignee option[value="user:${user.id}"]`).count(),0);await page.locator('dialog .icon-button[data-action="close"]').click();
  console.log('PASS: Desativação preserva registros, remove novas atribuições e protege o administrador.');
  await page.locator('nav a[href="#team"]').click();await page.screenshot({path:'test-results/team-desktop.png',fullPage:true});await page.locator('.top-avatar').click();await page.screenshot({path:'test-results/profile-drawer-desktop.png'});await page.keyboard.press('Escape');
- for(const width of [390,768,1280]){await page.setViewportSize({width,height:900});for(const route of ['dashboard','profile','team','calendar','tasks']){await page.goto('http://127.0.0.1:4173/#'+route);await page.locator('main h1').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow '+route+' '+width);}}
+ for(const width of [390,768,1280]){await page.setViewportSize({width,height:900});for(const route of ['dashboard','profile','team','calendar','tasks']){await page.goto(baseUrl+'/#'+route);await page.locator('main h1').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow '+route+' '+width);}}
  await page.setViewportSize({width:390,height:844});await page.locator('.top-avatar').click();await page.locator('.profile-drawer').waitFor();await page.screenshot({path:'test-results/profile-drawer-mobile.png'});assert.ok(await page.evaluate(()=>document.querySelector('.profile-drawer').getBoundingClientRect().width<=innerWidth));await page.keyboard.press('Escape');assert.deepEqual(errors,[]);console.log('PASS: Perfil e equipe em três larguras, sem erros no navegador.');
 }finally{await browser.close();}

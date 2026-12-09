@@ -1,0 +1,7 @@
+.git
+.env
+node_modules
+test-results
+*.tar.gz
+npm-debug.log*
+apps/web/dist

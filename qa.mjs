@@ -1,12 +1,13 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+const baseUrl=process.env.BASE_URL||'http://127.0.0.1:4173';
 import fs from 'node:fs';
 fs.mkdirSync('test-results',{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1100},locale:'pt-BR'});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const check=async(name,fn)=>{await fn();console.log('PASS:',name);};
-await page.goto('http://127.0.0.1:4173');
+await page.goto(baseUrl);
 await page.evaluate(()=>localStorage.clear());await page.reload();
 await page.locator('.future-hero').waitFor();
 await page.screenshot({path:'test-results/dashboard-desktop.png',fullPage:true});
@@ -35,5 +36,5 @@ await check('Comunicação salva e busca global funciona',async()=>{
  await page.locator('nav a[href="#notices"]').click();await page.getByRole('button',{name:'Novo comunicado',exact:true}).click();await page.locator('[name="title"]').fill('Comunicado QA');await page.locator('[name="body"]').fill('Conteúdo da comunicação de teste.');await page.getByRole('button',{name:'Salvar no mural',exact:true}).click();await page.getByRole('heading',{name:'Comunicado QA',exact:true}).waitFor();await page.keyboard.press('Control+k');await page.locator('#command-input').fill('Pessoa de Teste');await page.locator('#command-input').press('Enter');await page.getByRole('heading',{name:'Pessoa de Teste',exact:true}).waitFor();await page.getByRole('button',{name:'Fechar janela',exact:true}).click();
 });
 await check('Conteúdo de usuário é renderizado como texto',async()=>{await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('upe-conecta-v1'));s.people[0].name='<img src=x onerror="window.injected=true">';localStorage.setItem('upe-conecta-v1',JSON.stringify(s));});await page.reload();await page.locator('nav a[href="#people"]').click();assert.equal(await page.evaluate(()=>window.injected),undefined);assert.equal(await page.locator('main img[src="x"]').count(),0);});
-await check('Layout móvel sem transbordamento e menu operável',async()=>{await page.evaluate(()=>localStorage.clear());await page.reload();await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/#dashboard');await page.locator('#sidebar').waitFor({state:'hidden'});await page.screenshot({path:'test-results/dashboard-mobile.png',fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.getByRole('button',{name:'Abrir menu'}).click();await page.locator('nav a[href="#people"]').click();assert.ok(await page.locator('main h1').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
+await check('Layout móvel sem transbordamento e menu operável',async()=>{await page.evaluate(()=>localStorage.clear());await page.reload();await page.setViewportSize({width:390,height:844});await page.goto(baseUrl+'/#dashboard');await page.locator('#sidebar').waitFor({state:'hidden'});await page.screenshot({path:'test-results/dashboard-mobile.png',fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.getByRole('button',{name:'Abrir menu'}).click();await page.locator('nav a[href="#people"]').click();assert.ok(await page.locator('main h1').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
 assert.deepEqual(errors,[]);console.log('PASS: Nenhuma exceção no navegador');await browser.close();
