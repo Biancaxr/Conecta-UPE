@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#12284b">
+  <meta name="description" content="UPE Conecta: gestão de cadastros, vínculos acadêmicos, campanhas, processos e atendimento institucional.">
+  <title>UPE Conecta · CRM Acadêmico</title>
+  <link rel="icon" href="assets/upe-colorido.png"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="light.css"><link rel="stylesheet" href="calendar.css"><link rel="stylesheet" href="contrast.css"><link rel="stylesheet" href="profiles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Ir para o conteúdo</a>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand" aria-label="UPE Conecta"><img src="assets/upe-negativo.png" alt="Universidade de Pernambuco"><div class="brand-divider"></div><div><strong>conecta<span>●</span></strong><small>CRM ACADÊMICO</small></div></div>
+    <div class="workspace"><span class="workspace-symbol" id="workspace-icon"></span><div><b>Universidade de Pernambuco</b><small>Relacionamento institucional</small></div></div>
+    <div class="nav-label">PRINCIPAL</div><nav id="nav" aria-label="Navegação principal"></nav>
+    <div class="sidebar-bottom"><div class="help-card"><span id="help-icon"></span><b>Gestão acadêmica integrada</b><p>Cadastros, comunicação e processos<br>em um único ambiente.</p><button data-action="help">Conheça o Conecta <span>↗</span></button></div><button class="profile" data-action="settings"><span class="avatar">GR</span><span><b>Gestão de Relacionamento</b><small>Equipe institucional</small></span><span>⌘</span></button></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><div class="topbar-start"><button class="icon-button mobile-menu" data-action="menu" aria-label="Abrir menu">☰</button><span class="breadcrumb"><a id="dashboard-link" href="#dashboard" aria-current="page">Visão geral</a><span id="breadcrumb-separator" aria-hidden="true" hidden>/</span><b id="breadcrumb-title" hidden></b></span></div><div class="topbar-actions"><label class="global-search"><span id="search-icon"></span><input id="global-search" placeholder="Buscar pessoas, campanhas..." aria-label="Busca global"><kbd>/</kbd></label><button class="icon-button notification-button" data-action="notifications" aria-label="Ver pendências"><span id="bell-icon"></span><i></i></button><span class="topbar-divider"></span><button type="button" class="avatar top-avatar" data-action="profile-open" aria-label="Abrir meu perfil" aria-haspopup="dialog" aria-expanded="false">GR</button></div></header>
+    <main id="main" tabindex="-1"></main>
+    <footer><span>UPE Conecta <i>·</i> Relacionamento e gestão acadêmica.</span><span class="demo-indicator"><i></i> Ambiente de demonstração</span></footer>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script><script src="calendar.js" defer></script><script src="experience.js" defer></script><script src="profiles.js" defer></script>
+</body></html>

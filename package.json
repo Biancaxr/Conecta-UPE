@@ -1,0 +1,13 @@
+{
+  "name": "upe-conecta",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node preview.mjs",
+    "start": "node preview.mjs",
+    "check": "node --check dist/app.js && node --check dist/experience.js && node --check dist/calendar.js && node --check dist/profiles.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}
